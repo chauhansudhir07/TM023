@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PS010 - Career Path Recommendation System</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --gradient-4: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --gradient-5: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --bg-dark: #0a0e27;
+            --bg-card: #151b3d;
+            --text-primary: #ffffff;
+            --text-secondary: #a8b2d1;
+            --accent-cyan: #00f2fe;
+            --accent-purple: #667eea;
+            --accent-pink: #f5576c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Manrope', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+        
+        /* Animated background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.15;
+        }
+        
+        .bg-animation::before,
+        .bg-animation::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            animation: float 20s infinite ease-in-out;
+        }
+        
+        .bg-animation::before {
+            width: 600px;
+            height: 600px;
+            background: var(--gradient-1);
+            top: -200px;
+            left: -200px;
+            animation-delay: 0s;
+        }
+        
+        .bg-animation::after {
+            width: 500px;
+            height: 500px;
+            background: var(--gradient-3);
+            bottom: -150px;
+            right: -150px;
+            animation-delay: 10s;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(100px, -100px) rotate(120deg); }
+            66% { transform: translate(-50px, 100px) rotate(240deg); }
+        }
+        
+        #root {
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        /* Header */
+        .header {
+            padding: 2rem 5%;
+            background: rgba(21, 27, 61, 0.6);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: var(--gradient-3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .project-tag {
+            font-size: 0.85rem;
+            padding: 0.4rem 1rem;
+            background: rgba(0, 242, 254, 0.1);
+            border: 1px solid var(--accent-cyan);
+            border-radius: 20px;
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+        
+        /* Main container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 3rem 5%;
+        }
+        
+        /* Hero section */
+        .hero {
+            text-align: center;
+            padding: 4rem 0 3rem;
+            animation: fadeInUp 0.8s ease-out;
+        }
+        
+        .hero h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+        
+        .hero .gradient-text {
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        /* Card styles */
+        .card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.8s ease-out backwards;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+        }
+        
+        .card-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .step-indicator {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--gradient-3);
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        
+        /* Question styles */
+        .question {
+            margin-bottom: 2rem;
+        }
+        
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+        
+        .options {
+            display: grid;
+            gap: 0.8rem;
+        }
+        
+        .option {
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        
+        .option:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--accent-cyan);
+            transform: translateX(5px);
+        }
+        
+        .option.selected {
+            background: rgba(0, 242, 254, 0.1);
+            border-color: var(--accent-cyan);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        .option-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .option.selected .option-checkbox {
+            background: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+        }
+        
+        .option-checkbox::after {
+            content: '✓';
+            color: var(--bg-dark);
+            font-weight: 700;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .option.selected .option-checkbox::after {
+            opacity: 1;
+        }
+        
+        /* Slider */
+        .slider-container {
+            margin-top: 1rem;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+            margin: 1rem 0;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--gradient-3);
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 242, 254, 0.4);
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--gradient-3);
+            cursor: pointer;
+            border: none;
+        }
+        
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Manrope', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: var(--gradient-3);
+            color: var(--bg-dark);
+            box-shadow: 0 10px 30px rgba(0, 242, 254, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(0, 242, 254, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            justify-content: flex-end;
+        }
+        
+        /* Results section */
+        .results-grid {
+            display: grid;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        
+        .career-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+        
+        .career-card:nth-child(1) { animation-delay: 0.1s; }
+        .career-card:nth-child(2) { animation-delay: 0.2s; }
+        .career-card:nth-child(3) { animation-delay: 0.3s; }
+        
+        .career-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        
+        .career-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1.5rem;
+        }
+        
+        .career-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .match-score {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 1rem;
+            white-space: nowrap;
+        }
+        
+        .match-high {
+            background: rgba(67, 233, 123, 0.15);
+            color: #43e97b;
+            border: 1px solid #43e97b;
+        }
+        
+        .match-medium {
+            background: rgba(245, 87, 108, 0.15);
+            color: #f5576c;
+            border: 1px solid #f5576c;
+        }
+        
+        .career-description {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            line-height: 1.8;
+        }
+        
+        .skills-section,
+        .roadmap-section {
+            margin-top: 1.5rem;
+        }
+        
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .skills-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+        
+        .skill-tag {
+            padding: 0.5rem 1rem;
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: var(--accent-purple);
+        }
+        
+        .roadmap-timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+        
+        .roadmap-timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, var(--accent-cyan), var(--accent-purple));
+        }
+        
+        .roadmap-step {
+            position: relative;
+            margin-bottom: 1.5rem;
+            padding-left: 1rem;
+        }
+        
+        .roadmap-step::before {
+            content: '';
+            position: absolute;
+            left: -2rem;
+            top: 0.5rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            border: 3px solid var(--bg-card);
+        }
+        
+        .roadmap-step-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.3rem;
+        }
+        
+        .roadmap-step-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        
+        /* Progress indicator */
+        .progress-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin: 2rem 0;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-3);
+            border-radius: 3px;
+            transition: width 0.4s ease;
+        }
+        
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Loading state */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Input fields */
+        input[type="text"],
+        input[type="email"] {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: 'Manrope', sans-serif;
+            transition: all 0.3s ease;
+            margin-bottom: 1rem;
+        }
+        
+        input[type="text"]:focus,
+        input[type="email"]:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .card {
+                padding: 1.5rem;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Firebase Configuration
+        // const firebaseConfig = {
+        //     apiKey: "YOUR_API_KEY",
+        //     authDomain: "YOUR_AUTH_DOMAIN",
+        //     projectId: "YOUR_PROJECT_ID",
+        //     storageBucket: "YOUR_STORAGE_BUCKET",
+        //     messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+        //     appId: "YOUR_APP_ID"
+        // };
+        const firebaseConfig = {
+  apiKey: "AIzaSyBStvwiDGnORt-cou564W3e1da9SVyjjCY",
+  authDomain: "tm023-8c261.firebaseapp.com",
+  projectId: "tm023-8c261",
+  storageBucket: "tm023-8c261.firebasestorage.app",
+  messagingSenderId: "1070214748274",
+  appId: "1:1070214748274:web:34da401099538247d74aeb",
+  measurementId: "G-Y3MJ3HK1JJ"
+};
+
+        // Initialize Firebase
+        let db = null;
+        try {
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+            db = firebase.firestore();
+        } catch (error) {
+            console.log("Firebase not configured. Running in demo mode.");
+        }
+
+        // Career data with recommendations
+        const careerDatabase = {
+            "Software Developer": {
+                description: "Design, develop, and maintain software applications using various programming languages and frameworks.",
+                skills: ["Programming", "Problem Solving", "Algorithms", "Database Management"],
+                roadmap: [
+                    { title: "Foundation (3-6 months)", desc: "Learn programming fundamentals, data structures, and algorithms" },
+                    { title: "Specialization (6-12 months)", desc: "Master a tech stack (Frontend/Backend/Mobile)" },
+                    { title: "Build Projects (Ongoing)", desc: "Create portfolio projects and contribute to open source" },
+                    { title: "Professional Growth (1-2 years)", desc: "Gain work experience, learn system design, advance to senior roles" }
+                ],
+                interests: ["Technology", "Problem Solving", "Creativity"]
+            },
+            "Data Scientist": {
+                description: "Analyze complex data sets to extract insights and build predictive models that drive business decisions.",
+                skills: ["Statistics", "Machine Learning", "Programming", "Data Visualization"],
+                roadmap: [
+                    { title: "Math & Stats (3-6 months)", desc: "Master statistics, probability, and linear algebra" },
+                    { title: "Programming & Tools (6-9 months)", desc: "Learn Python, R, SQL, and data science libraries" },
+                    { title: "Machine Learning (6-12 months)", desc: "Study ML algorithms, deep learning, and AI frameworks" },
+                    { title: "Real-world Projects (Ongoing)", desc: "Work on Kaggle competitions, build ML models, and analyze datasets" }
+                ],
+                interests: ["Research", "Mathematics", "Technology", "Analysis"]
+            },
+            "UX/UI Designer": {
+                description: "Create intuitive and visually appealing digital experiences that delight users and solve their problems.",
+                skills: ["Design Thinking", "Prototyping", "User Research", "Visual Design"],
+                roadmap: [
+                    { title: "Design Fundamentals (3-6 months)", desc: "Learn design principles, color theory, typography" },
+                    { title: "Tools Mastery (3-6 months)", desc: "Master Figma, Adobe XD, Sketch, and prototyping tools" },
+                    { title: "UX Research (6-9 months)", desc: "Study user research methods, usability testing, information architecture" },
+                    { title: "Portfolio Building (Ongoing)", desc: "Create case studies, redesign projects, and build your design portfolio" }
+                ],
+                interests: ["Creativity", "Art & Design", "Problem Solving", "Psychology"]
+            },
+            "Digital Marketing Specialist": {
+                description: "Develop and execute marketing campaigns across digital channels to grow brand awareness and drive conversions.",
+                skills: ["Content Strategy", "SEO/SEM", "Analytics", "Social Media Marketing"],
+                roadmap: [
+                    { title: "Marketing Basics (2-4 months)", desc: "Learn marketing fundamentals, consumer behavior, branding" },
+                    { title: "Digital Channels (4-6 months)", desc: "Master SEO, SEM, social media, email marketing" },
+                    { title: "Analytics & Tools (3-6 months)", desc: "Learn Google Analytics, Facebook Ads, marketing automation" },
+                    { title: "Campaign Management (Ongoing)", desc: "Run campaigns, A/B testing, optimize conversions" }
+                ],
+                interests: ["Communication", "Creativity", "Business", "Technology"]
+            },
+            "Business Analyst": {
+                description: "Bridge the gap between business needs and technical solutions by analyzing processes and recommending improvements.",
+                skills: ["Data Analysis", "Business Intelligence", "Communication", "Process Optimization"],
+                roadmap: [
+                    { title: "Business Fundamentals (3-6 months)", desc: "Learn business processes, requirements gathering, stakeholder management" },
+                    { title: "Data & Analytics (4-6 months)", desc: "Master Excel, SQL, Power BI, Tableau" },
+                    { title: "Domain Knowledge (6-12 months)", desc: "Specialize in an industry (finance, healthcare, retail)" },
+                    { title: "Certification & Growth (Ongoing)", desc: "Get certified (CBAP, PMI-PBA), lead projects" }
+                ],
+                interests: ["Analysis", "Business", "Problem Solving", "Communication"]
+            },
+            "Cybersecurity Specialist": {
+                description: "Protect organizations from cyber threats by implementing security measures and responding to incidents.",
+                skills: ["Network Security", "Ethical Hacking", "Risk Assessment", "Incident Response"],
+                roadmap: [
+                    { title: "IT Fundamentals (3-6 months)", desc: "Learn networking, operating systems, and protocols" },
+                    { title: "Security Basics (6-9 months)", desc: "Study encryption, firewalls, security frameworks" },
+                    { title: "Hands-on Practice (6-12 months)", desc: "Practice penetration testing, use security tools, join CTF competitions" },
+                    { title: "Certifications (1-2 years)", desc: "Get certified (CompTIA Security+, CEH, CISSP)" }
+                ],
+                interests: ["Technology", "Problem Solving", "Investigation", "Continuous Learning"]
+            }
+        };
+
+        // Assessment questions
+        const assessmentQuestions = [
+            {
+                id: 1,
+                type: "multiple",
+                question: "Which skills do you currently possess or want to develop?",
+                options: [
+                    "Programming & Coding",
+                    "Data Analysis & Statistics",
+                    "Creative Design",
+                    "Communication & Writing",
+                    "Problem Solving",
+                    "Business & Strategy"
+                ]
+            },
+            {
+                id: 2,
+                type: "multiple",
+                question: "What are your primary interests?",
+                options: [
+                    "Technology & Innovation",
+                    "Art & Design",
+                    "Research & Analysis",
+                    "Business & Entrepreneurship",
+                    "Helping Others",
+                    "Mathematics & Science"
+                ]
+            },
+            {
+                id: 3,
+                type: "single",
+                question: "What type of work environment do you prefer?",
+                options: [
+                    "Remote/Flexible",
+                    "Office-based",
+                    "Hybrid",
+                    "Field work"
+                ]
+            },
+            {
+                id: 4,
+                type: "slider",
+                question: "How important is creativity in your ideal career?",
+                min: 1,
+                max: 10,
+                default: 5
+            },
+            {
+                id: 5,
+                type: "slider",
+                question: "How comfortable are you with technical/analytical work?",
+                min: 1,
+                max: 10,
+                default: 5
+            }
+        ];
+
+        function CareerPathSystem() {
+            const [step, setStep] = useState(0); // 0: welcome, 1: assessment, 2: results
+            const [userName, setUserName] = useState("");
+            const [userEmail, setUserEmail] = useState("");
+            const [answers, setAnswers] = useState({});
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [recommendations, setRecommendations] = useState([]);
+            const [loading, setLoading] = useState(false);
+
+            const handleAnswer = (questionId, answer) => {
+                setAnswers(prev => ({
+                    ...prev,
+                    [questionId]: answer
+                }));
+            };
+
+            const toggleMultipleChoice = (questionId, option) => {
+                const current = answers[questionId] || [];
+                const newAnswers = current.includes(option)
+                    ? current.filter(item => item !== option)
+                    : [...current, option];
+                handleAnswer(questionId, newAnswers);
+            };
+
+            const nextQuestion = () => {
+                if (currentQuestion < assessmentQuestions.length - 1) {
+                    setCurrentQuestion(prev => prev + 1);
+                } else {
+                    generateRecommendations();
+                }
+            };
+
+            const previousQuestion = () => {
+                if (currentQuestion > 0) {
+                    setCurrentQuestion(prev => prev - 1);
+                }
+            };
+
+            const generateRecommendations = async () => {
+                setLoading(true);
+                
+                // Simulate processing time
+                await new Promise(resolve => setTimeout(resolve, 1500));
+
+                // Simple matching algorithm
+                const scores = {};
+                
+                Object.keys(careerDatabase).forEach(career => {
+                    let score = 0;
+                    
+                    // Skills match
+                    const selectedSkills = answers[1] || [];
+                    if (selectedSkills.includes("Programming & Coding")) score += career.includes("Software") ? 30 : 0;
+                    if (selectedSkills.includes("Data Analysis & Statistics")) score += career.includes("Data") || career.includes("Business") ? 30 : 0;
+                    if (selectedSkills.includes("Creative Design")) score += career.includes("UX/UI") ? 30 : 0;
+                    if (selectedSkills.includes("Communication & Writing")) score += career.includes("Marketing") || career.includes("Business") ? 20 : 0;
+                    if (selectedSkills.includes("Problem Solving")) score += 10;
+                    
+                    // Interests match
+                    const selectedInterests = answers[2] || [];
+                    if (selectedInterests.includes("Technology & Innovation")) score += career.includes("Software") || career.includes("Data") || career.includes("Cyber") ? 25 : 0;
+                    if (selectedInterests.includes("Art & Design")) score += career.includes("UX/UI") ? 25 : 0;
+                    if (selectedInterests.includes("Research & Analysis")) score += career.includes("Data") || career.includes("Business") ? 20 : 0;
+                    if (selectedInterests.includes("Business & Entrepreneurship")) score += career.includes("Marketing") || career.includes("Business") ? 25 : 0;
+                    
+                    // Technical comfort
+                    const techComfort = answers[5] || 5;
+                    if (techComfort >= 7 && (career.includes("Software") || career.includes("Data") || career.includes("Cyber"))) score += 15;
+                    
+                    // Creativity importance
+                    const creativity = answers[4] || 5;
+                    if (creativity >= 7 && (career.includes("UX/UI") || career.includes("Marketing"))) score += 15;
+                    
+                    scores[career] = Math.min(score, 100);
+                });
+
+                // Get top 3 recommendations
+                const sortedCareers = Object.entries(scores)
+                    .sort(([, a], [, b]) => b - a)
+                    .slice(0, 3)
+                    .map(([career, score]) => ({
+                        title: career,
+                        score: score,
+                        ...careerDatabase[career]
+                    }));
+
+                setRecommendations(sortedCareers);
+
+                // Save to Firebase
+                if (db) {
+                    try {
+                        await db.collection('assessments').add({
+                            name: userName,
+                            email: userEmail,
+                            answers: answers,
+                            recommendations: sortedCareers.map(r => r.title),
+                            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    } catch (error) {
+                        console.log("Error saving to Firebase:", error);
+                    }
+                }
+
+                setLoading(false);
+                setStep(2);
+            };
+
+            const startAssessment = () => {
+                if (userName && userEmail) {
+                    setStep(1);
+                }
+            };
+
+            const restartAssessment = () => {
+                setStep(0);
+                setCurrentQuestion(0);
+                setAnswers({});
+                setRecommendations([]);
+                setUserName("");
+                setUserEmail("");
+            };
+
+            const progress = ((currentQuestion + 1) / assessmentQuestions.length) * 100;
+
+            // Welcome Screen
+            if (step === 0) {
+                return (
+                    <>
+                        <header className="header">
+                            <div className="header-content">
+                                <div className="logo">CareerPath AI</div>
+                                <div className="project-tag">PS010</div>
+                            </div>
+                        </header>
+                        
+                        <div className="container">
+                            <div className="hero">
+                                <h1>
+                                    Find Your Perfect <br/>
+                                    <span className="gradient-text">Career Path</span>
+                                </h1>
+                                <p>
+                                    Discover career opportunities tailored to your skills and interests with AI-powered recommendations
+                                </p>
+                            </div>
+
+                            <div className="card" style={{maxWidth: '600px', margin: '0 auto'}}>
+                                <div className="card-title">
+                                    <span className="step-indicator">1</span>
+                                    Get Started
+                                </div>
+                                
+                                <input 
+                                    type="text" 
+                                    placeholder="Your Name"
+                                    value={userName}
+                                    onChange={(e) => setUserName(e.target.value)}
+                                />
+                                
+                                <input 
+                                    type="email" 
+                                    placeholder="Your Email"
+                                    value={userEmail}
+                                    onChange={(e) => setUserEmail(e.target.value)}
+                                />
+                                
+                                <button 
+                                    className="btn btn-primary"
+                                    onClick={startAssessment}
+                                    disabled={!userName || !userEmail}
+                                    style={{width: '100%', justifyContent: 'center', marginTop: '1rem'}}
+                                >
+                                    Begin Assessment →
+                                </button>
+                            </div>
+                        </div>
+                    </>
+                );
+            }
+
+            // Assessment Screen
+            if (step === 1) {
+                const question = assessmentQuestions[currentQuestion];
+                const currentAnswer = answers[question.id];
+                const canProceed = currentAnswer !== undefined && 
+                    (question.type !== 'multiple' || currentAnswer.length > 0);
+
+                return (
+                    <>
+                        <header className="header">
+                            <div className="header-content">
+                                <div className="logo">CareerPath AI</div>
+                                <div className="project-tag">PS010</div>
+                            </div>
+                        </header>
+                        
+                        <div className="container">
+                            <div className="progress-bar">
+                                <div className="progress-fill" style={{width: `${progress}%`}}></div>
+                            </div>
+
+                            <div className="card">
+                                <div className="card-title">
+                                    <span className="step-indicator">{currentQuestion + 1}</span>
+                                    Question {currentQuestion + 1} of {assessmentQuestions.length}
+                                </div>
+
+                                <div className="question">
+                                    <div className="question-text">{question.question}</div>
+
+                                    {question.type === 'multiple' && (
+                                        <div className="options">
+                                            {question.options.map(option => (
+                                                <div
+                                                    key={option}
+                                                    className={`option ${(currentAnswer || []).includes(option) ? 'selected' : ''}`}
+                                                    onClick={() => toggleMultipleChoice(question.id, option)}
+                                                >
+                                                    <div className="option-checkbox"></div>
+                                                    {option}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {question.type === 'single' && (
+                                        <div className="options">
+                                            {question.options.map(option => (
+                                                <div
+                                                    key={option}
+                                                    className={`option ${currentAnswer === option ? 'selected' : ''}`}
+                                                    onClick={() => handleAnswer(question.id, option)}
+                                                >
+                                                    <div className="option-checkbox"></div>
+                                                    {option}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {question.type === 'slider' && (
+                                        <div className="slider-container">
+                                            <input
+                                                type="range"
+                                                className="slider"
+                                                min={question.min}
+                                                max={question.max}
+                                                value={currentAnswer || question.default}
+                                                onChange={(e) => handleAnswer(question.id, parseInt(e.target.value))}
+                                            />
+                                            <div className="slider-labels">
+                                                <span>Not Important</span>
+                                                <span style={{fontWeight: 700, color: 'var(--accent-cyan)'}}>
+                                                    {currentAnswer || question.default}
+                                                </span>
+                                                <span>Very Important</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="button-group">
+                                    <button 
+                                        className="btn btn-secondary"
+                                        onClick={previousQuestion}
+                                        disabled={currentQuestion === 0}
+                                    >
+                                        ← Previous
+                                    </button>
+                                    <button 
+                                        className="btn btn-primary"
+                                        onClick={nextQuestion}
+                                        disabled={!canProceed}
+                                    >
+                                        {currentQuestion === assessmentQuestions.length - 1 ? 'Get Results' : 'Next'} →
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </>
+                );
+            }
+
+            // Results Screen
+            if (step === 2) {
+                if (loading) {
+                    return (
+                        <>
+                            <header className="header">
+                                <div className="header-content">
+                                    <div className="logo">CareerPath AI</div>
+                                    <div className="project-tag">PS010</div>
+                                </div>
+                            </header>
+                            
+                            <div className="container">
+                                <div className="loading">
+                                    <div className="spinner"></div>
+                                    <h2>Analyzing your profile...</h2>
+                                    <p style={{color: 'var(--text-secondary)'}}>Creating personalized recommendations</p>
+                                </div>
+                            </div>
+                        </>
+                    );
+                }
+
+                return (
+                    <>
+                        <header className="header">
+                            <div className="header-content">
+                                <div className="logo">CareerPath AI</div>
+                                <div className="project-tag">PS010</div>
+                            </div>
+                        </header>
+                        
+                        <div className="container">
+                            <div className="hero">
+                                <h1>
+                                    Your Career <span className="gradient-text">Recommendations</span>
+                                </h1>
+                                <p>
+                                    Based on your skills and interests, here are the top career paths for you
+                                </p>
+                            </div>
+
+                            <div className="results-grid">
+                                {recommendations.map((career, index) => (
+                                    <div key={career.title} className="career-card">
+                                        <div className="career-header">
+                                            <div>
+                                                <div className="career-title">{career.title}</div>
+                                            </div>
+                                            <div className={`match-score ${career.score >= 70 ? 'match-high' : 'match-medium'}`}>
+                                                {career.score}% Match
+                                            </div>
+                                        </div>
+
+                                        <div className="career-description">
+                                            {career.description}
+                                        </div>
+
+                                        <div className="skills-section">
+                                            <div className="section-title">Required Skills</div>
+                                            <div className="skills-tags">
+                                                {career.skills.map(skill => (
+                                                    <div key={skill} className="skill-tag">{skill}</div>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div className="roadmap-section">
+                                            <div className="section-title">Learning Roadmap</div>
+                                            <div className="roadmap-timeline">
+                                                {career.roadmap.map((step, idx) => (
+                                                    <div key={idx} className="roadmap-step">
+                                                        <div className="roadmap-step-title">{step.title}</div>
+                                                        <div className="roadmap-step-desc">{step.desc}</div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div style={{textAlign: 'center', marginTop: '3rem'}}>
+                                <button 
+                                    className="btn btn-primary"
+                                    onClick={restartAssessment}
+                                >
+                                    Take Assessment Again
+                                </button>
+                            </div>
+                        </div>
+                    </>
+                );
+            }
+        }
+
+        ReactDOM.render(<CareerPathSystem />, document.getElementById('root'));
+    </script>
+</body>
+</html>
